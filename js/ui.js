@@ -8,7 +8,7 @@ import {
   computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
 } from './strategy.js';
 import { playOdds } from './odds.js';
-import { CARD_ART } from './art.js';
+import { CARD_ART, cardFacePath } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'sheepshead-trainer-settings-v1';
@@ -207,15 +207,16 @@ function builtinFace(id, e) {
   e.append(corner(), el('span', { class: `pip${face ? ' face' : ''}`, text: face ? r + s : s }), br);
 }
 
-function cardEl(id, { small = false, classes = '' } = {}) {
+function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}) {
   const red = suitOf(id) === 'H' || suitOf(id) === 'D';
   const e = el('div', {
     class: `card${small ? ' small' : ''}${red ? ' red' : ''}${isTrump(id) ? ' trump' : ''}${settings.highlightTrump && isTrump(id) ? ' hl' : ''} ${classes}`,
     title: longName(id) + (isTrump(id) ? ' (trump)' : ''),
     'aria-label': longName(id),
   });
-  if (CARD_ART.enabled) {
-    const img = el('img', { src: `${CARD_ART.folder}${id}${CARD_ART.ext}`, alt: longName(id) });
+  const facePath = cardFacePath(theme, id);
+  if (facePath) {
+    const img = el('img', { src: facePath, alt: longName(id), draggable: 'false' });
     img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
     e.append(img);
   } else {
@@ -616,6 +617,27 @@ function rulesHtml() {
 $('btn-rules').addEventListener('click', () => {
   $('rules-body').innerHTML = rulesHtml();
   $('rules-dialog').showModal();
+});
+const themeDialog = $('theme-dialog');
+const themeButtons = [...themeDialog.querySelectorAll('[data-card-theme]')];
+function syncThemeButtons() {
+  for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.cardTheme === settings.theme));
+}
+for (const button of themeButtons) {
+  const theme = button.dataset.cardTheme;
+  button.querySelector('.theme-preview').replaceChildren(
+    cardEl('QC', { theme }), cardEl('7H', { theme }),
+  );
+  button.addEventListener('click', () => {
+    settings.theme = theme;
+    saveSettings();
+    syncThemeButtons();
+    render();
+  });
+}
+$('btn-theme').addEventListener('click', () => {
+  syncThemeButtons();
+  themeDialog.showModal();
 });
 $('btn-settings').addEventListener('click', openSettings);
 $('btn-new').addEventListener('click', async () => {

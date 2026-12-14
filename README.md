@@ -27,7 +27,7 @@ It's a plain static site: no build step and nothing to install.
 
 ## Card art
 
-The cards are drawn with text and suit symbols. To swap in hand-drawn cards, see [art/README.md](art/README.md).
+Use the top-bar **Theme** button to switch between **Default** (classic poker-size faces) and **Simple** (the original text-and-suit faces). The blue back stays the same. See [the Default art credit](art/default/README.md) and [custom card instructions](art/README.md).
 
 ## Code
 

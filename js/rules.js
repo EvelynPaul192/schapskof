@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   playAs: 'D',
   alternate: 'A',
   personalities: false,
+  theme: 'default',
 };
 
 export const FAMILY = ['D', 'E', 'L', 'F', 'M', 'A'];
