@@ -8,7 +8,7 @@ import {
   computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
 } from './strategy.js';
 import { playOdds } from './odds.js';
-import { CARD_ART, cardFacePath } from './art.js';
+import { CARD_ART, cardFacePath, normalizeCardTheme } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'sheepshead-trainer-settings-v1';
@@ -31,7 +31,8 @@ const POS = {
 
 function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') };
+    const saved = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') };
+    return { ...saved, theme: normalizeCardTheme(saved.theme) };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -214,14 +215,9 @@ function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}
     title: longName(id) + (isTrump(id) ? ' (trump)' : ''),
     'aria-label': longName(id),
   });
-  const facePath = cardFacePath(theme, id);
-  if (facePath) {
-    const img = el('img', { src: facePath, alt: longName(id), draggable: 'false' });
-    img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
-    e.append(img);
-  } else {
-    builtinFace(id, e);
-  }
+  const img = el('img', { src: cardFacePath(theme, id), alt: longName(id), draggable: 'false' });
+  img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
+  e.append(img);
   return e;
 }
 

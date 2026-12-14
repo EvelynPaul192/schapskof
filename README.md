@@ -27,7 +27,7 @@ It's a plain static site: no build step and nothing to install.
 
 ## Card art
 
-Use the top-bar **Theme** button to switch between **Default** (classic poker-size faces) and **Simple** (the original text-and-suit faces). The blue back stays the same. See [the Default art credit](art/default/README.md) and [custom card instructions](art/README.md).
+The top-bar **Theme** menu shows **Default**, the classic poker-size deck with the original blue back. See [the Default art credit](art/default/README.md) and [how to add a skin](art/README.md).
 
 ## Code
 
