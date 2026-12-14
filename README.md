@@ -42,3 +42,11 @@ The cards are drawn with text and suit symbols. To swap in hand-drawn cards, see
 | `tests/` | Plays thousands of computer-only hands under every rule setting and checks the rules hold (`npm test`) |
 
 Built with help from Claude.
+
+In **Settings**, pick who you play and who sits out. The five-player default is
+D (Dad), E, L, F, M (Mama), with A as the alternate. **Family personalities**
+are off by default and affect only computer players. When on, D is twice as
+likely to pick, F flips a coin to pick, E sometimes makes a worse legal play
+when a contested trick has at least 10 points on the table, and M is three
+times as likely to pass on a hand that qualifies as a mower. Probabilities
+are capped at 100%.

@@ -47,7 +47,26 @@
   <dialog id="settings-dialog">
     <form id="settings-form" method="dialog">
       <h2>Settings</h2>
-      <label>Your name <input name="playerName" maxlength="16"></label>
+      <label>Play as
+        <select name="playAs">
+          <option value="D">D (Dad)</option>
+          <option value="E">E</option>
+          <option value="L">L</option>
+          <option value="F">F</option>
+          <option value="M">M (Mama)</option>
+        </select>
+      </label>
+      <label>Alternate (sits out)
+        <select name="alternate">
+          <option value="A">A</option>
+          <option value="D">D (Dad)</option>
+          <option value="E">E</option>
+          <option value="L">L</option>
+          <option value="F">F</option>
+          <option value="M">M (Mama)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="personalities"> Family personalities</label>
       <fieldset>
         <legend>Players</legend>
         <label><input type="radio" name="numPlayers" value="3"> 3</label>

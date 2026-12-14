@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/engine.js';
 import { LAYOUT } from '../js/rules.js';
-import { botWantsPick, chooseCallAndBury, choosePlay } from '../js/strategy.js';
+import { botWantsPick, chooseCallAndBury, choosePlay, computerPicks, computerCard } from '../js/strategy.js';
 import { makeDeck, sumPoints, isTrump, suitOf, trickWinner, beats } from '../js/cards.js';
 
 function seeded(seed) {
@@ -25,7 +25,9 @@ function playHand(g, rng) {
   while (g.phase === 'picking') {
     const s = g.pickTurn;
     const last = g.passes.length === g.n - 1;
-    if (botWantsPick(g.hands[s], g.n, rng, last)) g.pick(s); else g.pass(s);
+    const pick = g.settings.personalities && !g.players[s].human
+      ? computerPicks(g, s, rng) : botWantsPick(g.hands[s], g.n, rng, last);
+    if (pick) g.pick(s); else g.pass(s);
   }
   if (g.phase === 'handOver' || g.phase === 'gameOver') return;
   assert.equal(g.phase, 'burying');
@@ -43,7 +45,9 @@ function playHand(g, rng) {
     const legal = g.legalPlays(s);
     assert.ok(legal.length > 0);
     for (const c of legal) assert.ok(g.hands[s].includes(c));
-    const { card, why } = choosePlay(g, s);
+    const { card: normal, why } = choosePlay(g, s);
+    const card = g.settings.personalities && !g.players[s].human
+      ? computerCard(g, s, rng) : normal;
     assert.ok(legal.includes(card), `bot chose an illegal card ${card}`);
     assert.ok(typeof why === 'string' && why.length > 0);
     g.play(s, card);
@@ -87,6 +91,24 @@ for (const settings of combos) {
     assert.ok(played > 100, `only ${played} hands were picked`);
   });
 }
+
+test('plays full hands with family personalities on', () => {
+  for (const playAs of ['D', 'E', 'L', 'F', 'M']) {
+    const rng = seeded(playAs.charCodeAt(0));
+    const g = new Game({ playAs, personalities: true }, rng);
+    let played = 0;
+    for (let i = 0; i < 12; i++) {
+      playHand(g, rng);
+      if (g.result.type === 'played') {
+        assert.equal(g.tricks.length, 6);
+        assert.equal(g.result.pickerPts + g.result.defPts, 120);
+        played++;
+      }
+      assert.equal(g.scores.reduce((a, b) => a + b, 0), 0);
+    }
+    assert.ok(played > 0);
+  }
+});
 
 test('doublers stack and the last hand doubles', () => {
   const g = new Game({ numPlayers: 5, noPick: 'doubler', doublersStack: true, lastHandDoubler: true }, seeded(1));

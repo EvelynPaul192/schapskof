@@ -4,6 +4,7 @@ import {
   isTrump, suitOf, effSuit, points, power, beats, trickWinner, shortName, sumPoints,
   TRUMP_ORDER, FAIL_SUITS, SUIT_NAME,
 } from './cards.js';
+import { playOdds } from './odds.js';
 
 // ---- Judging a hand --------------------------------------------------------
 
@@ -71,6 +72,52 @@ export function botWantsPick(cards, numPlayers, rng = Math.random, lastToAct = f
   const t = pickThreshold(numPlayers, cards.length);
   if (s >= t) return true;
   return lastToAct && s >= t - 1 && rng() < 0.35;
+}
+
+// Integrate the normal bot's +/-0.6 wobble and last-seat rescue chance.
+function pickChance(cards, n, last) {
+  const gap = pickThreshold(n, cards.length) - handStrength(cards);
+  const over = (x) => Math.max(0, Math.min(1, (0.6 - x) / 1.2));
+  const base = over(gap);
+  return base + (last ? 0.35 * (over(gap - 1) - base) : 0);
+}
+
+export function computerPicks(game, seat, rng = Math.random) {
+  const hand = game.hands[seat];
+  const last = game.passes.length === game.n - 1;
+  const id = game.players[seat].name;
+  if (game.settings.personalities) {
+    if (id === 'F') return rng() < 0.5;
+    if (id === 'D') return rng() < Math.min(1, 2 * pickChance(hand, game.n, last));
+    if (id === 'M' && isMauerHand(hand, game.n, game.settings)) {
+      const pass = 1 - pickChance(hand, game.n, last);
+      return rng() >= Math.min(1, 3 * pass);
+    }
+  }
+  return botWantsPick(hand, game.n, rng, last);
+}
+
+export function computerCard(game, seat, rng = Math.random) {
+  const normal = choosePlay(game, seat).card;
+  if (!game.settings.personalities || game.players[seat].name !== 'E') return normal;
+  const plays = game.trick.plays;
+  if (sumPoints(plays.map(({ card }) => card)) < 10 || game.legalPlays(seat).length < 2
+      || game.relation(seat, trickWinner(plays).seat) === 'team' || rng() >= 0.5) return normal;
+
+  // Half the time, E takes a worse legal option on a valuable trick.
+  const playsLast = plays.length === game.n - 1;
+  const rows = playsLast
+    ? game.legalPlays(seat).map((card) => ({ card, winsNow: trickWinner([...plays, { seat, card }]).seat === seat }))
+    : playOdds(game, seat, rng).rows;
+  const risk = (row) => !row.winsNow ? 1 : playsLast ? 0 : row.samples ? row.beaten / row.samples : null;
+  const normalRisk = risk(rows.find(({ card }) => card === normal));
+  let worst = normal;
+  let worstRisk = normalRisk;
+  if (normalRisk !== null) for (const row of rows) {
+    const r = risk(row);
+    if (r !== null && r > worstRisk) { worst = row.card; worstRisk = r; }
+  }
+  return worst;
 }
 
 // ---- Calling and burying ---------------------------------------------------
