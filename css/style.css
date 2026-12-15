@@ -294,3 +294,6 @@ dialog menu { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0;
 #confirm-text { font-size: 1.05rem; margin: 0.2rem 0 0; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } #hand .card, #trick .card { transition: none; } }
 button:focus-visible, .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.hint-card { font-weight: 650; white-space: nowrap; }
+.hint-pip { width: 1em; height: 1em; margin-left: 0.18em; vertical-align: -0.1em; }

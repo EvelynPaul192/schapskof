@@ -1,3 +1,5 @@
+import { longName, RANK_NAME, SUIT_NAME } from './cards.js';
+
 // The built-in blue back stays in use unless a replacement is configured.
 export const CARD_ART = {
   enabled: false,
@@ -14,4 +16,17 @@ export function normalizeCardTheme(theme) {
 
 export function cardFacePath(theme, id) {
   return `${FACE_FOLDERS[normalizeCardTheme(theme)]}${id}.webp`;
+}
+
+const BAVARIAN_SUITS = { C: 'acorns', S: 'leaves', H: 'hearts', D: 'bells' };
+const BAVARIAN_RANKS = { A: 'Daus', K: 'König', Q: 'Ober', J: 'Unter' };
+
+export function suitLabel(theme, suit) {
+  if (suit === 'T') return 'trump';
+  return (theme === 'bavarian' ? BAVARIAN_SUITS : SUIT_NAME)[suit];
+}
+
+export function cardLabel(theme, card) {
+  if (theme !== 'bavarian') return longName(card);
+  return `${BAVARIAN_RANKS[card[0]] ?? RANK_NAME[card[0]]} of ${suitLabel(theme, card[1])}`;
 }

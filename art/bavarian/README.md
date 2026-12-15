@@ -16,3 +16,5 @@ Cards are cropped and straightened, with new corner indices added for legibility
 | Ace | Daus (A) |
 
 This changes only the presentation, not the deck, trump order, or house rules.
+
+`pips.svg` contains small matching acorn, leaf, heart, and bell drawings for the trainer hints.
