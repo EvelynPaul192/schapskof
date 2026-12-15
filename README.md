@@ -51,9 +51,9 @@ D (Dad), E, L, F, M (Mama), with A as the alternate.
 
 **Family personalities**
 Off by default, affect only computer players. When on:
--D is twice as likely to pick, 
--F flips a coin to pick, 
--E sometimes makes the worst possible legal play when a contested trick has at least 10 points on the table, 
--M is three times as likely to pass on a hand that qualifies as a mower. 
+D is twice as likely to pick, 
+F flips a coin to pick, 
+E sometimes makes the worst possible legal play when a contested trick has at least 10 points on the table, 
+M is three times as likely to pass on a hand that qualifies as a mower. 
 
 Probabilities capped at 100%.
