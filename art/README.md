@@ -1,13 +1,12 @@
 # Card art
 
-The game draws its own plain cards. To use hand-drawn ones:
+The Default theme uses the classic faces in [default/](default/README.md).
+The Bavarian theme uses historic German-suited faces in [bavarian/](bavarian/README.md).
 
-1. Draw one image per card, all the same shape (about 2 wide by 3 tall works well, for example 400 × 580 pixels).
-2. Save them in `art/cards/`, named after the card: rank, then suit.
-   - Ranks: `A` `T` (ten) `K` `Q` `J` `9` `8` `7`
-   - Suits: `C` clubs, `S` spades, `H` hearts, `D` diamonds
-   - Examples: `QC.png` is the queen of clubs, `TD.png` the ten of diamonds, `7H.png` the seven of hearts.
-   - The back of the cards is `back.png`.
-3. In `js/art.js`, change `enabled: false` to `enabled: true`. If the files are `.jpg` or `.svg`, change `ext` to match.
+To add another skin, put its 32 faces in a separate folder, name them by rank
+and suit (for example, `QC.webp`, `TD.webp`, and `7H.webp`), and keep the
+same 5:7 proportions. Register its folder in `js/art.js` and add its option
+to the Theme dialog in `index.html`.
 
-That's 32 faces plus a back. Any card without an image yet falls back to the plain drawing, so they can be added a few at a time.
+The existing blue back is shared. If an image is missing, its rank and suit
+are drawn as a fallback.

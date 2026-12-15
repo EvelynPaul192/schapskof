@@ -27,10 +27,22 @@ export const DEFAULT_SETTINGS = {
   odds: true, // odds for each card you could play
   highlightTrump: true,
   botSpeed: 'normal', // 'slow' | 'normal' | 'fast'
-  playerName: 'Dad',
+  playAs: 'D',
+  alternate: 'A',
+  personalities: false,
+  theme: 'default',
 };
 
-export const BOT_NAMES = ['Ev', 'Grandma', 'Uncle Joe', 'Auntie M'];
+export const FAMILY = ['D', 'E', 'L', 'F', 'M', 'A'];
+
+export function familySeats({ playAs, alternate, numPlayers }) {
+  const human = FAMILY.slice(0, -1).includes(playAs) ? playAs : 'D';
+  const bench = FAMILY.includes(alternate) && alternate !== human ? alternate : 'A';
+  const active = FAMILY.filter((id) => id !== bench && id !== human).slice(0, numPlayers - 1);
+  const start = FAMILY.indexOf(human);
+  const clockwise = [...FAMILY.slice(start + 1), ...FAMILY.slice(0, start)];
+  return [human, ...clockwise.filter((id) => active.includes(id))];
+}
 
 export const SPEED_MS = { slow: 1300, normal: 750, fast: 300 };
 

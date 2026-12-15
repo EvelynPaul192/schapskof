@@ -12,6 +12,7 @@
     <nav>
       <button id="btn-new" type="button">New game</button>
       <button id="btn-settings" type="button">Settings</button>
+      <button id="btn-theme" type="button" aria-haspopup="dialog">Theme</button>
       <button id="btn-rules" type="button">Rules</button>
     </nav>
   </header>
@@ -44,10 +45,49 @@
 
   <footer>Made by Ev for Dad. Built with help from Claude.</footer>
 
+  <dialog id="theme-dialog" aria-labelledby="theme-title">
+    <h2 id="theme-title">Theme</h2>
+    <div class="theme-options">
+      <button type="button" data-card-theme="default" aria-pressed="true">
+        <span class="theme-preview" aria-hidden="true"></span>
+        <strong>Default</strong>
+        <small>Classic playing cards</small>
+      </button>
+      <button type="button" data-card-theme="bavarian" aria-pressed="false" aria-describedby="bavarian-key">
+        <span class="theme-preview" aria-hidden="true"></span>
+        <strong>Bavarian</strong>
+        <small>Traditional German suits</small>
+      </button>
+    </div>
+    <p class="note" id="bavarian-key">Same rules. Acorns = clubs, leaves = spades, hearts = hearts, bells = diamonds. O = queen, U = jack.</p>
+    <form method="dialog">
+      <menu><button type="submit">Done</button></menu>
+    </form>
+  </dialog>
+
   <dialog id="settings-dialog">
     <form id="settings-form" method="dialog">
       <h2>Settings</h2>
-      <label>Your name <input name="playerName" maxlength="16"></label>
+      <label>Play as
+        <select name="playAs">
+          <option value="D">D (Dad)</option>
+          <option value="E">E</option>
+          <option value="L">L</option>
+          <option value="F">F</option>
+          <option value="M">M (Mama)</option>
+        </select>
+      </label>
+      <label>Alternate (sits out)
+        <select name="alternate">
+          <option value="A">A</option>
+          <option value="D">D (Dad)</option>
+          <option value="E">E</option>
+          <option value="L">L</option>
+          <option value="F">F</option>
+          <option value="M">M (Mama)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="personalities"> Family personalities</label>
       <fieldset>
         <legend>Players</legend>
         <label><input type="radio" name="numPlayers" value="3"> 3</label>

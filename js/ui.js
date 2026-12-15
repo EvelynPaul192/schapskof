@@ -5,10 +5,10 @@ import {
   isTrump, suitOf, rankOf, shortName, longName, sumPoints, SUIT_SYMBOL, SUIT_NAME, RANK_LABEL, effSuit,
 } from './cards.js';
 import {
-  botWantsPick, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
+  computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
 } from './strategy.js';
 import { playOdds } from './odds.js';
-import { CARD_ART } from './art.js';
+import { CARD_ART, cardFacePath, normalizeCardTheme } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'sheepshead-trainer-settings-v1';
@@ -31,7 +31,8 @@ const POS = {
 
 function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') };
+    const saved = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') };
+    return { ...saved, theme: normalizeCardTheme(saved.theme) };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -75,7 +76,7 @@ async function run() {
       if (g.players[s].human) return render();
       await sleep(pace());
       if (id !== runId) return;
-      if (botWantsPick(g.hands[s], g.n, Math.random, g.passes.length === g.n - 1)) g.pick(s); else g.pass(s);
+      if (computerPicks(g, s)) g.pick(s); else g.pass(s);
     } else if (g.phase === 'burying') {
       if (g.players[g.picker].human) return render();
       await sleep(pace() * 1.3);
@@ -87,7 +88,7 @@ async function run() {
       if (g.players[s].human) return render();
       await sleep(pace());
       if (id !== runId) return;
-      const r = g.play(s, choosePlay(g, s).card);
+      const r = g.play(s, computerCard(g, s));
       takeEvents();
       if (r.trickDone) await showTrick(r.trick, id);
       if (id !== runId) return;
@@ -207,20 +208,22 @@ function builtinFace(id, e) {
   e.append(corner(), el('span', { class: `pip${face ? ' face' : ''}`, text: face ? r + s : s }), br);
 }
 
-function cardEl(id, { small = false, classes = '' } = {}) {
+function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}) {
   const red = suitOf(id) === 'H' || suitOf(id) === 'D';
+  const defaultName = longName(id);
+  const bavarianSuit = { C: 'acorns', S: 'leaves', H: 'hearts', D: 'bells' };
+  const bavarianRank = { Q: 'Ober', J: 'Unter', T: '10' };
+  const cardName = theme === 'bavarian'
+    ? `${bavarianRank[rankOf(id)] || rankOf(id)} of ${bavarianSuit[suitOf(id)]} (${defaultName})`
+    : defaultName;
   const e = el('div', {
     class: `card${small ? ' small' : ''}${red ? ' red' : ''}${isTrump(id) ? ' trump' : ''}${settings.highlightTrump && isTrump(id) ? ' hl' : ''} ${classes}`,
-    title: longName(id) + (isTrump(id) ? ' (trump)' : ''),
-    'aria-label': longName(id),
+    title: cardName + (isTrump(id) ? ' (trump)' : ''),
+    'aria-label': cardName,
   });
-  if (CARD_ART.enabled) {
-    const img = el('img', { src: `${CARD_ART.folder}${id}${CARD_ART.ext}`, alt: longName(id) });
-    img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
-    e.append(img);
-  } else {
-    builtinFace(id, e);
-  }
+  const img = el('img', { src: cardFacePath(theme, id), alt: cardName, draggable: 'false' });
+  img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
+  e.append(img);
   return e;
 }
 
@@ -451,11 +454,14 @@ function renderOdds() {
     let text;
     let pct = null;
     if (!r.winsNow) text = 'Won\'t win the trick as it stands.';
-    else if (behind === 0) { text = 'You play last: this wins the trick.'; pct = 0; } else if (r.beatPct === 0) { text = 'Nobody on the other side can beat it.'; pct = 0; } else {
+    else if (behind === 0) { text = 'You play last: this wins the trick.'; pct = 0; }
+    else if (r.beatPct === null) text = 'Not enough sampled deals to estimate the odds.';
+    else if (r.beatPct === 0) { text = 'Chance an opponent can beat this: 0% (rounded).'; pct = 0; }
+    else {
       pct = r.beatPct;
       text = `${r.beatPct}% chance someone on the other side, still to play, can beat it.`;
     }
-    const bar = pct == null ? null : el('span', { class: `bar${pct === 0 ? ' safe' : ''}`, style: `width:${Math.max(6, pct * 0.8)}px` });
+    const bar = pct == null ? null : el('span', { class: `bar${behind === 0 ? ' safe' : ''}`, style: `width:${Math.max(6, pct * 0.8)}px` });
     return el('tr', {}, el('td', {}, cardEl(r.card, { small: true })), el('td', {}, bar, text));
   });
   const facts = [];
@@ -528,7 +534,7 @@ function askConfirm(text, yes = 'Yes') {
   return new Promise((resolve) => d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once: true }));
 }
 
-const RULE_KEYS = ['numPlayers', 'partnerMode', 'noPick', 'doublersStack', 'booMauers', 'mauerGoodTrump', 'mauerCounters', 'lastHandDoubler'];
+const RULE_KEYS = ['playAs', 'alternate', 'numPlayers', 'partnerMode', 'noPick', 'doublersStack', 'booMauers', 'mauerGoodTrump', 'mauerCounters', 'lastHandDoubler'];
 
 function openSettings() {
   const f = $('settings-form');
@@ -538,8 +544,18 @@ function openSettings() {
     if (inputs instanceof RadioNodeList) { for (const i of inputs) i.checked = String(v) === i.value; } else if (inputs.type === 'checkbox') inputs.checked = !!v;
     else inputs.value = v;
   }
-  $('settings-dialog').showModal();
+  syncAlternate();
+  const dialog = $('settings-dialog');
+  dialog.returnValue = '';
+  dialog.showModal();
 }
+
+function syncAlternate() {
+  const { playAs, alternate } = $('settings-form').elements;
+  for (const option of alternate.options) option.disabled = option.value === playAs.value;
+  if (alternate.value === playAs.value || !alternate.value) alternate.value = 'A';
+}
+$('settings-form').elements.playAs.addEventListener('change', syncAlternate);
 
 function readSettings() {
   const f = $('settings-form');
@@ -552,7 +568,6 @@ function readSettings() {
     else if (input.type === 'number') next[k] = Math.max(1, Math.min(10, Number(input.value) || DEFAULT_SETTINGS[k]));
     else next[k] = input.value;
   }
-  next.playerName = (next.playerName || '').trim() || 'You';
   return next;
 }
 
@@ -560,13 +575,12 @@ $('settings-dialog').addEventListener('close', async () => {
   if ($('settings-dialog').returnValue !== 'save') return;
   const next = readSettings();
   const rulesChanged = RULE_KEYS.some((k) => next[k] !== settings[k]);
+  const midGame = game && (game.handNo > 1 || game.phase === 'playing');
+  if (rulesChanged && midGame && !await askConfirm('Start a new game with these players and rules? Scores go back to zero.', 'New game')) return;
   settings = next;
   saveSettings();
-  if (rulesChanged) {
-    const midGame = game && (game.handNo > 1 || game.phase === 'playing');
-    if (!midGame || await askConfirm('Start a new game with the new rules? Scores go back to zero.', 'New game')) return newGame();
-  }
-  if (game) game.players[HUMAN].name = settings.playerName;
+  if (rulesChanged) return newGame();
+  if (game) game.settings.personalities = settings.personalities;
   render();
 });
 
@@ -605,6 +619,27 @@ function rulesHtml() {
 $('btn-rules').addEventListener('click', () => {
   $('rules-body').innerHTML = rulesHtml();
   $('rules-dialog').showModal();
+});
+const themeDialog = $('theme-dialog');
+const themeButtons = [...themeDialog.querySelectorAll('[data-card-theme]')];
+function syncThemeButtons() {
+  for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.cardTheme === settings.theme));
+}
+for (const button of themeButtons) {
+  const theme = button.dataset.cardTheme;
+  button.querySelector('.theme-preview').replaceChildren(
+    cardEl('QC', { theme }), cardEl('7H', { theme }),
+  );
+  button.addEventListener('click', () => {
+    settings.theme = theme;
+    saveSettings();
+    syncThemeButtons();
+    render();
+  });
+}
+$('btn-theme').addEventListener('click', () => {
+  syncThemeButtons();
+  themeDialog.showModal();
 });
 $('btn-settings').addEventListener('click', openSettings);
 $('btn-new').addEventListener('click', async () => {

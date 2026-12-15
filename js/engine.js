@@ -3,7 +3,7 @@ import {
   makeDeck, shuffle, sortHand, isTrump, suitOf, effSuit, points, sumPoints,
   trickWinner, FAIL_SUITS,
 } from './cards.js';
-import { LAYOUT, DEFAULT_SETTINGS, BOT_NAMES, effectivePartnerMode } from './rules.js';
+import { LAYOUT, DEFAULT_SETTINGS, familySeats, effectivePartnerMode } from './rules.js';
 import { isMauerHand } from './strategy.js';
 
 export class Game {
@@ -11,10 +11,7 @@ export class Game {
     this.settings = { ...DEFAULT_SETTINGS, ...settings };
     this.n = this.settings.numPlayers;
     this.rng = rng;
-    this.players = [
-      { name: this.settings.playerName || 'You', human: true },
-      ...BOT_NAMES.slice(0, this.n - 1).map((name) => ({ name, human: false })),
-    ];
+    this.players = familySeats(this.settings).map((name, seat) => ({ name, human: seat === 0 }));
     this.scores = Array(this.n).fill(0);
     this.dealer = Math.floor(rng() * this.n);
     this.pendingDoublers = 0;
