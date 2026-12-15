@@ -2,13 +2,13 @@
 import { Game } from './engine.js';
 import { LAYOUT, DEFAULT_SETTINGS, SPEED_MS, effectivePartnerMode } from './rules.js';
 import {
-  isTrump, suitOf, rankOf, shortName, longName, sumPoints, SUIT_SYMBOL, SUIT_NAME, RANK_LABEL, effSuit,
+  isTrump, suitOf, rankOf, shortName, sumPoints, SUIT_SYMBOL, SUIT_NAME, RANK_LABEL, effSuit,
 } from './cards.js';
 import {
   computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
 } from './strategy.js';
 import { playOdds } from './odds.js';
-import { CARD_ART, cardFacePath, normalizeCardTheme } from './art.js';
+import { CARD_ART, cardFacePath, normalizeCardTheme, cardLabel, suitLabel } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'sheepshead-trainer-settings-v1';
@@ -198,6 +198,32 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
+// Advice stays plain text; these tokens identify the card and suit graphics to draw.
+const cardToken = (card) => `[[${card}]]`;
+const suitToken = (suit) => `[[${suit}]]`;
+const bavarianHints = {
+  card: cardToken, namedCard: cardToken, suit: suitToken, separator: ', ',
+  ace: 'Daus', failAce: (n) => n === 1 ? 'fail Daus' : 'fail Daus cards',
+};
+
+function themeParts(text) {
+  return text.split(/\[\[([ATKQJ789]?[CSHD])\]\]/g).map((value, i) => {
+    if (i % 2 === 0) return value;
+    const suit = value.at(-1);
+    const label = value.length === 2 ? cardLabel('bavarian', value) : suitLabel('bavarian', suit);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'hint-pip');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    use.setAttribute('href', `art/bavarian/pips.svg#${suit}`);
+    svg.append(use);
+    return el('span', { class: 'hint-card' }, label, svg);
+  });
+}
+
+const displayCard = (card) => settings.theme === 'bavarian' ? cardToken(card) : shortName(card);
+const displaySuit = (suit) => settings.theme === 'bavarian' && suit !== 'T' ? suitToken(suit) : suitLabel('default', suit);
+
 function builtinFace(id, e) {
   const r = rankOf(id);
   const s = SUIT_SYMBOL[suitOf(id)];
@@ -210,12 +236,7 @@ function builtinFace(id, e) {
 
 function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}) {
   const red = suitOf(id) === 'H' || suitOf(id) === 'D';
-  const defaultName = longName(id);
-  const bavarianSuit = { C: 'acorns', S: 'leaves', H: 'hearts', D: 'bells' };
-  const bavarianRank = { Q: 'Ober', J: 'Unter', T: '10' };
-  const cardName = theme === 'bavarian'
-    ? `${bavarianRank[rankOf(id)] || rankOf(id)} of ${bavarianSuit[suitOf(id)]} (${defaultName})`
-    : defaultName;
+  const cardName = cardLabel(theme, id);
   const e = el('div', {
     class: `card${small ? ' small' : ''}${red ? ' red' : ''}${isTrump(id) ? ' trump' : ''}${settings.highlightTrump && isTrump(id) ? ' hl' : ''} ${classes}`,
     title: cardName + (isTrump(id) ? ' (trump)' : ''),
@@ -325,21 +346,24 @@ function renderTrick() {
     const w = ui.showTrick.winner;
     banner = `${w === HUMAN ? 'You take' : `${name(w)} takes`} it: ${ui.showTrick.points} points`;
   } else if (g.phase === 'playing' && g.call) {
-    banner = g.call.type === 'ace' ? `Called: ace of ${SUIT_NAME[g.call.suit]}` : g.call.type === 'jd' ? 'Partner: jack of diamonds' : `${name(g.picker)} is alone`;
+    if (settings.theme === 'bavarian' && g.call.type !== 'alone') {
+      banner = g.call.type === 'ace' ? `Called: ${cardToken('A' + g.call.suit)}` : `Partner: ${cardToken('JD')}`;
+    } else banner = g.call.type === 'ace' ? `Called: ace of ${SUIT_NAME[g.call.suit]}` : g.call.type === 'jd' ? 'Partner: jack of diamonds' : `${name(g.picker)} is alone`;
   }
-  $('banner').textContent = banner;
+  $('banner').replaceChildren(...themeParts(banner));
 }
 
 function currentHint() {
   if (!settings.hints) return null;
   const g = game;
-  if (g.phase === 'picking' && g.pickTurn === HUMAN) return { text: pickAdvice(g.hands[HUMAN], g.n, { lastToAct: g.passes.length === g.n - 1 }).why };
+  const labels = settings.theme === 'bavarian' ? bavarianHints : undefined;
+  if (g.phase === 'picking' && g.pickTurn === HUMAN) return { text: pickAdvice(g.hands[HUMAN], g.n, { lastToAct: g.passes.length === g.n - 1, labels }).why };
   if (g.phase === 'burying' && g.picker === HUMAN) {
-    const a = buryAdvice(g.hands[HUMAN], g.callOptions(), LAYOUT[g.n].blind, g.n);
+    const a = buryAdvice(g.hands[HUMAN], g.callOptions(), LAYOUT[g.n].blind, g.n, labels);
     return { text: a.why, bury: a.bury, call: a.call };
   }
   if (g.phase === 'playing' && g.turn === HUMAN && !ui.showTrick) {
-    const p = choosePlay(g, HUMAN);
+    const p = choosePlay(g, HUMAN, labels);
     return { text: p.why, card: p.card };
   }
   return null;
@@ -383,7 +407,7 @@ function renderHand() {
 }
 
 function button(text, onclick, { primary = false, disabled = false } = {}) {
-  return el('button', { type: 'button', class: primary ? 'primary' : '', disabled, onclick }, text);
+  return el('button', { type: 'button', class: primary ? 'primary' : '', disabled, onclick }, ...themeParts(text));
 }
 
 function renderPanel() {
@@ -403,18 +427,18 @@ function renderPanel() {
       const need = LAYOUT[g.n].blind;
       const opts = g.callOptions();
       if (!ui.call || !opts.some((o) => o.type === ui.call.type && o.suit === ui.call.suit)) ui.call = opts.length === 1 ? opts[0] : null;
-      message = `You picked up ${g.blindCards.map(shortName).join(' ')}. ${opts.length > 1 ? 'Choose your partner, then tap' : 'Tap'} ${need} cards to bury.`;
+      message = `You picked up ${g.blindCards.map(displayCard).join(settings.theme === 'bavarian' ? ', ' : ' ')}. ${opts.length > 1 ? 'Choose your partner, then tap' : 'Tap'} ${need} cards to bury.`;
       const optButtons = opts.length > 1
         ? el('div', { class: 'call-options' }, opts.map((o) => el('button', {
           type: 'button',
           class: ui.call && ui.call.type === o.type && ui.call.suit === o.suit ? 'chosen' : '',
           onclick: () => { ui.call = o; ui.error = ''; render(); },
-        }, o.type === 'ace' ? `Call A${SUIT_SYMBOL[o.suit]}` : o.type === 'jd' ? 'Partner: J♦' : 'Go alone')))
+        }, ...themeParts(o.type === 'ace' ? `Call ${displayCard('A' + o.suit)}` : o.type === 'jd' ? `Partner: ${displayCard('JD')}` : 'Go alone'))))
         : null;
       const err = ui.call && ui.bury.length === need ? g.checkBury(ui.bury, ui.call) : null;
       controls = [
         optButtons,
-        button(`Bury ${ui.bury.map(shortName).join(' ') || '…'}`, () => humanAct(() => g.bury(ui.bury, ui.call)), { primary: true, disabled: !ui.call || ui.bury.length !== need || !!err }),
+        button(`Bury ${ui.bury.map(displayCard).join(settings.theme === 'bavarian' ? ', ' : ' ') || '…'}`, () => humanAct(() => g.bury(ui.bury, ui.call)), { primary: true, disabled: !ui.call || ui.bury.length !== need || !!err }),
         hint ? button('Use the hint', () => { ui.call = hint.call; ui.bury = [...hint.bury]; render(); }) : null,
       ];
       if (err) message += ` ${err}`;
@@ -426,7 +450,8 @@ function renderPanel() {
       if (!plays.length) message = 'Your lead.';
       else {
         const led = effSuit(plays[0].card);
-        message = `Your turn. ${led === 'T' ? 'Trump' : SUIT_NAME[led][0].toUpperCase() + SUIT_NAME[led].slice(1)} was led; follow if you can.`;
+        const label = displaySuit(led);
+        message = `Your turn. ${label[0].toUpperCase() + label.slice(1)} was led; follow if you can.`;
       }
     } else message = `${name(g.turn)} is playing…`;
   } else if (g.phase === 'handOver' || g.phase === 'gameOver') {
@@ -434,11 +459,11 @@ function renderPanel() {
     return;
   }
 
-  $('message').textContent = ui.error ? `${message} ${ui.error}` : message;
+  $('message').replaceChildren(...themeParts(ui.error ? `${message} ${ui.error}` : message));
   $('controls').replaceChildren(...controls.filter(Boolean));
   const hintBox = $('hint');
   hintBox.hidden = !hint;
-  if (hint) hintBox.replaceChildren(el('b', { text: 'Hint: ' }), hint.text);
+  if (hint) hintBox.replaceChildren(el('b', { text: 'Hint: ' }), ...themeParts(hint.text));
   renderOdds();
 }
 
@@ -468,13 +493,13 @@ function renderOdds() {
   facts.push(`Trump still out: ${o.trumpOut}${o.trumpHigherThanMine != null ? ` (${o.trumpHigherThanMine} higher than your best)` : ''}.`);
   facts.push(`Points still out: ${o.pointsOut}${o.includesBuried ? ', counting the buried cards' : ''}.`);
   for (const v of o.voids) {
-    facts.push(`${name(v.seat)} is out of ${v.suits.map((s) => (s === 'T' ? 'trump' : SUIT_NAME[s])).join(' and ')}.`);
+    facts.push(`${name(v.seat)} is out of ${v.suits.map(displaySuit).join(' and ')}.`);
   }
   box.hidden = false;
   box.replaceChildren(
     el('b', { text: 'Odds for each card you can play' }),
     el('table', {}, rows),
-    el('p', { class: 'facts', text: facts.join(' ') }),
+    el('p', { class: 'facts' }, ...themeParts(facts.join(' '))),
   );
 }
 
