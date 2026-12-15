@@ -2,14 +2,12 @@
 
 A single-player Sheepshead trainer that runs in the browser. You play against computer players at a 3-, 4- or 5-handed table, with hints and odds that explain each play.
 
-Made by Ev for Dad.
-
 ## Playing it
 
-It's a plain static site: no build step and nothing to install.
+Plain static site: no build step and nothing to install.
 
-- **Online:** turn on GitHub Pages for this repo (Settings → Pages → deploy from the `main` branch, root folder). The game is then at `https://<username>.github.io/schapskof/`.
-- **On your computer:** the page uses JavaScript modules, which browsers won't load straight from a file. From this folder run `npm start` (needs Node) or `python3 -m http.server 8000`, then open http://localhost:8000.
+- **Online:** turn on GitHub Pages for this repo (Settings → Pages → deploy from the `main` branch, root folder). The game is then at `https://evelynpaul192.github.io/schapskof/`.
+- **On your computer:**From this folder run `npm start` (needs Node) or `python3 -m http.server 8000`, then open http://localhost:8000.
 
 ## What's in it
 
@@ -26,27 +24,36 @@ It's a plain static site: no build step and nothing to install.
 - Scores are kept per player, zero-sum, with schneider (×2) and no-trick (×3).
 
 ## Card art
+[Art credit](art/default/README.md) 
+[how to add a skin](art/README.md).
 
-The top-bar **Theme** menu shows **Default**, the classic poker-size deck with the original blue back. See [the Default art credit](art/default/README.md) and [how to add a skin](art/README.md).
+**Themes**  
+**Default**, classic French deck. Public domain. 
+**Bavarian**, historic C. L. Wüst Bavarian deck: acorns = clubs, leaves = spades, hearts, and bells = diamonds. Obers = Queens and Unters = Jacks.  
+
 
 ## Code
 
 | File | What it does |
 | --- | --- |
 | `js/cards.js` | Deck, trump order, points, who wins a trick |
-| `js/rules.js` | Table sizes and the house-rule settings |
-| `js/engine.js` | The rules of play: picking, burying, legal cards, scoring |
-| `js/strategy.js` | How the computer players decide, and the hint text |
-| `js/odds.js` | The odds shown for each card |
-| `js/ui.js` | Draws the table and runs the game in the browser |
+| `js/rules.js` | Table sizes and house-rule settings (doubler vs leaster/partner, etc) |
+| `js/engine.js` | Rules of play: picking, burying, legal cards, scoring |
+| `js/strategy.js` | Bot logic |
+| `js/odds.js` | Odds shown for each card |
+| `js/ui.js` | User interface. |
 | `tests/` | Plays thousands of computer-only hands under every rule setting and checks the rules hold (`npm test`) |
 
-Built with help from Claude.
+## Play 
 
 In **Settings**, pick who you play and who sits out. The five-player default is
-D (Dad), E, L, F, M (Mama), with A as the alternate. **Family personalities**
-are off by default and affect only computer players. When on, D is twice as
-likely to pick, F flips a coin to pick, E sometimes makes a worse legal play
-when a contested trick has at least 10 points on the table, and M is three
-times as likely to pass on a hand that qualifies as a mower. Probabilities
-are capped at 100%.
+D (Dad), E, L, F, M (Mama), with A as the alternate. 
+
+**Family personalities**
+Off by default, affect only computer players. When on:
+-D is twice as likely to pick, 
+-F flips a coin to pick, 
+-E sometimes makes the worst possible legal play when a contested trick has at least 10 points on the table, 
+-M is three times as likely to pass on a hand that qualifies as a mower. 
+
+Probabilities capped at 100%.
