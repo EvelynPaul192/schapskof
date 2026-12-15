@@ -6,7 +6,7 @@ export const CARD_ART = {
   back: 'back',
 };
 
-const FACE_FOLDERS = { default: 'art/default/' };
+const FACE_FOLDERS = { default: 'art/default/', bavarian: 'art/bavarian/' };
 
 export function normalizeCardTheme(theme) {
   return Object.hasOwn(FACE_FOLDERS, theme) ? theme : 'default';

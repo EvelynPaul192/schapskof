@@ -210,12 +210,18 @@ function builtinFace(id, e) {
 
 function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}) {
   const red = suitOf(id) === 'H' || suitOf(id) === 'D';
+  const defaultName = longName(id);
+  const bavarianSuit = { C: 'acorns', S: 'leaves', H: 'hearts', D: 'bells' };
+  const bavarianRank = { Q: 'Ober', J: 'Unter', T: '10' };
+  const cardName = theme === 'bavarian'
+    ? `${bavarianRank[rankOf(id)] || rankOf(id)} of ${bavarianSuit[suitOf(id)]} (${defaultName})`
+    : defaultName;
   const e = el('div', {
     class: `card${small ? ' small' : ''}${red ? ' red' : ''}${isTrump(id) ? ' trump' : ''}${settings.highlightTrump && isTrump(id) ? ' hl' : ''} ${classes}`,
-    title: longName(id) + (isTrump(id) ? ' (trump)' : ''),
-    'aria-label': longName(id),
+    title: cardName + (isTrump(id) ? ' (trump)' : ''),
+    'aria-label': cardName,
   });
-  const img = el('img', { src: cardFacePath(theme, id), alt: longName(id), draggable: 'false' });
+  const img = el('img', { src: cardFacePath(theme, id), alt: cardName, draggable: 'false' });
   img.addEventListener('error', () => { img.remove(); builtinFace(id, e); });
   e.append(img);
   return e;

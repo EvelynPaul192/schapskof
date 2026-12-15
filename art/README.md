@@ -1,6 +1,7 @@
 # Card art
 
 The Default theme uses the classic faces in [default/](default/README.md).
+The Bavarian theme uses historic German-suited faces in [bavarian/](bavarian/README.md).
 
 To add another skin, put its 32 faces in a separate folder, name them by rank
 and suit (for example, `QC.webp`, `TD.webp`, and `7H.webp`), and keep the
