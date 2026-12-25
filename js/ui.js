@@ -269,6 +269,7 @@ function actor() {
 
 function render() {
   if (!game) return;
+  document.body.dataset.cardTheme = settings.theme;
   renderScores();
   renderSeats();
   renderTrick();

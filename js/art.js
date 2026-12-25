@@ -15,10 +15,7 @@ export function normalizeCardTheme(theme) {
 }
 
 export function cardFacePath(theme, id) {
-  const selected = normalizeCardTheme(theme);
-  // Until the remaining Deco Tiger artwork arrives, keep the original suits.
-  const faceTheme = selected === 'deco-tiger' && id[1] !== 'S' ? 'default' : selected;
-  return `${FACE_FOLDERS[faceTheme]}${id}.webp`;
+  return `${FACE_FOLDERS[normalizeCardTheme(theme)]}${id}.webp`;
 }
 
 export function cardBackPath(theme) {

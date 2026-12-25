@@ -99,6 +99,21 @@ main {
   border: 8px solid #6b4423;
   box-shadow: inset 0 0 40px rgba(0,0,0,0.35);
 }
+/* Deco Tiger: warm olive felt and a muted brass rail. */
+body[data-card-theme="deco-tiger"] {
+  --felt: #515b35;
+  --felt-dark: #292e1b;
+  --gold: #d6b764;
+}
+body[data-card-theme="deco-tiger"] #table {
+  background: radial-gradient(ellipse at center, #777e4b 0%, var(--felt) 58%, #404827 100%);
+  border-color: #9e854a;
+  box-shadow: inset 0 0 0 2px #d2b66c, inset 0 0 0 5px #3c4327, inset 0 0 42px rgba(0,0,0,0.3);
+}
+body[data-card-theme="deco-tiger"] .topbar { background: #333a23; }
+body[data-card-theme="deco-tiger"] .topbar nav button { border-color: #887947; }
+body[data-card-theme="deco-tiger"] .topbar nav button:hover { background: var(--felt); }
+
 .seat {
   position: absolute;
   transform: translate(-50%, -50%);

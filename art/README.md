@@ -8,6 +8,6 @@ and suit (for example, `QC.webp`, `TD.webp`, and `7H.webp`), and keep the
 same 5:7 proportions. Register its folder in `js/art.js` and add its option
 to the Theme dialog in `index.html`.
 
-Deco Tiger uses the supplied spades and tiger back; other suits use Default.
+Deco Tiger uses the supplied 32 faces and tiger back.
 Default and Bavarian keep the blue back. If an image is missing, its rank and suit
 are drawn as a fallback.

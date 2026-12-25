@@ -32,7 +32,7 @@ D (Dad), E, L, F, M (Mama), with A as the alternate.
 
 **Themes**  
 **Default**, classic French deck. Public domain. 
-**Deco Tiger**, spades and matching tiger back. Other suits use Default until their artwork is available.
+**Deco Tiger**, Art Deco faces, tiger back and olive-green table.
 **Bavarian**, historic C. L. Wüst Bavarian deck: acorns = clubs, leaves = spades, hearts, and bells = diamonds. Obers = Queens and Unters = Jacks.  
 
 

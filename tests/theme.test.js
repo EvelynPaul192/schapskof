@@ -5,7 +5,7 @@ import { cardFacePath, normalizeCardTheme, cardLabel, cardBackPath } from '../js
 import { makeDeck } from '../js/cards.js';
 import { DEFAULT_SETTINGS } from '../js/rules.js';
 
-for (const theme of ['default', 'bavarian']) {
+for (const theme of ['default', 'bavarian', 'deco-tiger']) {
   test(`${theme} ships 32 distinct WebP faces`, () => {
     assert.equal(normalizeCardTheme(theme), theme);
     const seen = new Set();
@@ -44,12 +44,11 @@ test('Bavarian names match the artwork without French-suit translations', () => 
   assert.deepEqual([...pips.matchAll(/<symbol id="([CSHD])"/g)].map((m) => m[1]), ['C', 'S', 'H', 'D']);
 });
 
-test('Deco Tiger uses the eight supplied spades and matching back', () => {
+test('Deco Tiger uses French names, its own back and an olive table', () => {
   assert.equal(normalizeCardTheme('deco-tiger'), 'deco-tiger');
   for (const card of makeDeck(5)) {
-    const theme = card[1] === 'S' ? 'deco-tiger' : 'default';
     const path = cardFacePath('deco-tiger', card);
-    assert.equal(path, `art/${theme}/${card}.webp`);
+    assert.equal(path, `art/deco-tiger/${card}.webp`);
     const bytes = readFileSync(new URL('../' + path, import.meta.url));
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
     assert.equal(cardLabel('deco-tiger', card), cardLabel('default', card));
@@ -57,6 +56,10 @@ test('Deco Tiger uses the eight supplied spades and matching back', () => {
   assert.equal(cardBackPath('deco-tiger'), 'art/deco-tiger/back.webp');
   assert.equal(cardBackPath('default'), null);
   assert.equal(cardBackPath('bavarian'), null);
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /body\[data-card-theme="deco-tiger"\] #table/);
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /document\.body\.dataset\.cardTheme = settings\.theme/);
   const bytes = readFileSync(new URL('../' + cardBackPath('deco-tiger'), import.meta.url));
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
 });
