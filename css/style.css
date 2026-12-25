@@ -198,6 +198,10 @@ body[data-card-theme="deco-tiger"] .topbar nav button:hover { background: var(--
 }
 .card.back.art-back { border: 1px solid #c9c2b0; background: var(--paper); }
 .card.small { --card-w: 46px; }
+body[data-card-theme="deco-tiger"] .card.small,
+[data-card-theme="deco-tiger"] .theme-preview .card {
+  height: calc(var(--card-w) * 7 / 5);
+}
 .card.small .corner { font-size: 0.8rem; }
 .card.small .pip { font-size: 1.3rem; }
 .card.small .pip.face { font-size: 1.1rem; }
