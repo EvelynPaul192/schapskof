@@ -15,6 +15,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -53,6 +54,7 @@ button.primary:hover:not(:disabled) { background: #2459bd; }
 .topbar nav { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .topbar nav button { background: transparent; color: #fff; border-color: #4f7a61; }
 .topbar nav button:hover { background: #1f5e3b; }
+.topbar nav button[aria-current="page"] { background: var(--felt); border-color: var(--gold); }
 
 main {
   max-width: 960px;
@@ -69,8 +71,8 @@ main {
   gap: 0.4rem;
   align-items: center;
   color: #fff;
-  margin-bottom: 0.5rem;
 }
+.game-header { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.6rem; }
 .score-chip {
   background: rgba(255,255,255,0.12);
   border-radius: 999px;
@@ -92,10 +94,19 @@ main {
 
 /* Table */
 #table {
-  position: relative;
-  height: 360px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas:
+    "upper-left upper-left upper-middle upper-right upper-right"
+    "left center center center right"
+    "banner banner banner banner banner"
+    "you you you you you";
+  align-items: center;
+  gap: 0.45rem 0.2rem;
+  padding: 1rem clamp(6px, 2vw, 24px);
+  min-width: 0;
   background: radial-gradient(ellipse at center, #2a7a4d 0%, var(--felt) 60%, var(--felt-dark) 100%);
-  border-radius: 180px / 120px;
+  border-radius: clamp(54px, 15vw, 160px) / 88px;
   border: 8px solid #6b4423;
   box-shadow: inset 0 0 40px rgba(0,0,0,0.35);
 }
@@ -114,67 +125,67 @@ body[data-card-theme="deco-tiger"] .topbar { background: #333a23; }
 body[data-card-theme="deco-tiger"] .topbar nav button { border-color: #887947; }
 body[data-card-theme="deco-tiger"] .topbar nav button:hover { background: var(--felt); }
 
+#seats { display: contents; }
 .seat {
-  position: absolute;
-  transform: translate(-50%, -50%);
   text-align: center;
   color: #fff;
-  min-width: 110px;
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  align-content: center;
+  overflow-wrap: anywhere;
 }
 .seat .name { font-weight: 600; }
-.seat .badges { display: flex; gap: 0.25rem; justify-content: center; min-height: 1.3rem; margin-top: 0.15rem; }
-.seat .badge { font-size: 0.72rem; padding: 0.05rem 0.4rem; border-radius: 6px; background: rgba(255,255,255,0.2); }
+.seat .badges { display: flex; flex-wrap: wrap; gap: 0.2rem; justify-content: center; }
+.seat .badge { font-size: 0.72rem; padding: 0.1rem 0.35rem; border-radius: 6px; background: rgba(255,255,255,0.2); max-width: 100%; }
 .seat .badge.picker { background: var(--gold); color: #2b2000; }
 .seat .badge.partner { background: #9fd3ff; color: #00243f; }
 .seat .badge.dealer { background: rgba(0,0,0,0.35); }
-.seat .backs { display: flex; justify-content: center; margin-top: 0.2rem; }
-.seat .backs .card { margin-left: -38px; }
+.seat .backs { display: flex; justify-content: center; max-width: 100%; }
+.seat .backs .card { --card-w: 36px; margin-left: -28px; }
 .seat .backs .card:first-child { margin-left: 0; }
+.card-count { display: none; font-size: 0.7rem; color: #e6efe9; }
 .seat.turn .name { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .bubble {
-  position: absolute;
-  left: 50%;
-  top: -1.9rem;
-  transform: translateX(-50%);
   background: #fff;
   color: var(--ink);
   border-radius: 10px;
-  padding: 0.15rem 0.55rem;
-  font-size: 0.85rem;
-  white-space: nowrap;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.8rem;
+  max-width: 100%;
   box-shadow: 0 2px 6px rgba(0,0,0,0.3);
   animation: pop 0.25s ease-out;
 }
 .bubble.boo { background: var(--boo); color: #fff; font-weight: 700; }
 .bubble.mauer { background: #2b2000; color: var(--gold); font-weight: 700; }
-@keyframes pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes pop { from { transform: scale(0.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-#center {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  transform: translate(-50%, -50%);
-  width: 260px;
-  height: 190px;
+#center { grid-area: center; min-width: 0; justify-self: center; width: 100%; max-width: 260px; }
+#trick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, calc(clamp(31px, 8vw, 46px) * 7 / 5));
+  align-items: center;
+  justify-items: center;
+  gap: 2px;
 }
-#trick { position: relative; width: 100%; height: 100%; }
-#trick .card { position: absolute; transform: translate(-50%, -50%); transition: transform 0.2s; }
+#trick .card { --card-w: clamp(31px, 8vw, 46px); height: calc(var(--card-w) * 7 / 5); }
 #trick .card.winner { box-shadow: 0 0 0 3px var(--gold), 0 4px 10px rgba(0,0,0,0.4); }
 #banner {
-  position: absolute;
-  left: 50%;
-  bottom: -2.2rem;
-  transform: translateX(-50%);
+  grid-area: banner;
+  text-align: center;
+  min-height: 1.5rem;
   color: #fff;
   font-weight: 600;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   text-shadow: 0 1px 2px rgba(0,0,0,0.6);
 }
 
 /* Cards */
 .card {
   width: var(--card-w);
-  height: var(--card-h);
+  height: calc(var(--card-w) * 7 / 5);
   border-radius: 7px;
   background: var(--paper);
   border: 1px solid #c9c2b0;
@@ -211,9 +222,10 @@ body[data-card-theme="deco-tiger"] .card.small,
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.35rem;
-  margin-top: 2.8rem;
-  min-height: calc(var(--card-h) + 20px);
+  gap: 1.8rem 0.35rem;
+  margin-top: 1rem;
+  padding-block: 0.9rem 1.5rem;
+  min-height: calc(var(--card-h) + 24px);
 }
 #hand .card { transition: transform 0.12s; }
 #hand .card.legal { cursor: pointer; }
@@ -233,15 +245,43 @@ body[data-card-theme="deco-tiger"] .card.small,
   padding: 0 0.3rem;
 }
 
+/* Home and learn */
+.welcome, .learn { background: var(--panel); border-radius: 16px; padding: clamp(1rem, 4vw, 2.5rem); }
+.welcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; min-height: 290px; }
+.welcome h2, .learn h2 { font-family: Georgia, serif; font-size: clamp(1.9rem, 5vw, 3rem); margin: 0.3rem 0 0.7rem; line-height: 1.1; }
+.welcome p, .learn p { line-height: 1.55; }
+.eyebrow { color: var(--muted); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin: 0; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.welcome-cards { display: flex; justify-content: center; gap: 0.4rem; padding: 0.75rem; border-radius: 14px; background: var(--felt); }
+.welcome-cards .card { --card-w: clamp(56px, 9vw, 100px); }
+.learn-header { border-bottom: 1px solid #d5ccbb; margin-bottom: 0.2rem; }
+.lesson { padding: 1rem 0; border-bottom: 1px solid #d5ccbb; }
+.lesson:last-child { border-bottom: 0; }
+.lesson h3 { margin: 0 0 0.5rem; }
+.lesson p { margin: 0.5rem 0; }
+.lesson-cards { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 0.8rem 0; }
+.lesson-card { display: grid; justify-items: center; gap: 0.2rem; }
+.lesson-card small { color: var(--muted); }
+
 /* Panel */
 #panel {
-  margin-top: 1.4rem;
+  margin-top: 0.3rem;
   background: var(--panel);
   border-radius: 12px;
   padding: 0.75rem 1rem;
 }
-#message { margin: 0 0 0.5rem; font-weight: 600; }
+#message { margin: 0 0 0.5rem; font-weight: 600; overflow-wrap: anywhere; }
 #controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+#trainer-tools {
+  margin-top: 0.65rem;
+  background: var(--panel);
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  min-width: 0;
+}
+.trainer-toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.3rem; justify-content: center; }
+.trainer-toggle-row label { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; cursor: pointer; padding: 0.3rem; }
+.trainer-toggle-row input { accent-color: var(--felt); width: 1.15rem; height: 1.15rem; }
 #hint, #odds {
   margin-top: 0.75rem;
   padding: 0.6rem 0.8rem;
@@ -251,7 +291,7 @@ body[data-card-theme="deco-tiger"] .card.small,
   font-size: 0.95rem;
 }
 #odds { border-left-color: var(--gold); }
-#odds table { border-collapse: collapse; margin-top: 0.4rem; }
+#odds table { border-collapse: collapse; margin-top: 0.4rem; max-width: 100%; }
 #odds td { padding: 0.15rem 0.6rem 0.15rem 0; vertical-align: middle; }
 #odds .bar { display: inline-block; height: 8px; background: var(--boo); border-radius: 4px; vertical-align: middle; margin-right: 0.4rem; }
 #odds .bar.safe { background: #3a9b5c; }
@@ -300,10 +340,13 @@ dialog menu { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0;
 
 @media (max-width: 640px) {
   :root { --card-w: clamp(39px, calc((100vw - 64px) / 6), 50px); }
-  #table { height: 300px; border-radius: 120px / 90px; border-width: 6px; }
-  #center { width: 200px; height: 150px; }
-  .seat { min-width: 80px; font-size: 0.85rem; }
-  .seat .backs { display: none; }
+  #table { border-width: 6px; padding-block: 0.75rem; }
+  .seat { font-size: 0.85rem; }
+  .welcome { grid-template-columns: 1fr; min-height: 0; }
+  .welcome-cards { justify-self: start; }
+  .seat .badge, .bubble { font-size: 0.68rem; }
+  .seat .badge { padding-inline: 0.15rem; }
+  #hand { gap: 1.8rem 0.3rem; }
   .card .corner { font-size: 0.85rem; }
   .card .pip { font-size: 1.5rem; }
   .card .pip.face { font-size: 1.2rem; }
@@ -311,9 +354,19 @@ dialog menu { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0;
   .topbar nav button { padding: 0.35rem 0.55rem; font-size: 0.85rem; }
 }
 
+@media (max-width: 799px) {
+  .seat .backs { display: none; }
+  .card-count { display: block; }
+}
+
 #confirm-text { font-size: 1.05rem; margin: 0.2rem 0 0; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } #hand .card, #trick .card { transition: none; } }
 button:focus-visible, .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-.hint-card { font-weight: 650; white-space: nowrap; }
+.hint-card { font-weight: 650; overflow-wrap: anywhere; }
 .hint-pip { width: 1em; height: 1em; margin-left: 0.18em; vertical-align: -0.1em; }
+
+@media (max-width: 420px) {
+  .topbar nav { width: 100%; gap: 0.3rem; }
+  .topbar nav button { flex: 1 1 auto; padding-inline: 0.4rem; }
+}

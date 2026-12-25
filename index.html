@@ -9,23 +9,79 @@
 <body>
   <header class="topbar">
     <h1>Sheepshead</h1>
-    <nav>
-      <button id="btn-new" type="button">New game</button>
+    <nav aria-label="Main navigation">
+      <button id="btn-home" type="button" aria-current="page">Home</button>
+      <button id="btn-play" type="button">Play</button>
+      <button id="btn-learn" type="button">Learn to play</button>
       <button id="btn-settings" type="button">Settings</button>
       <button id="btn-theme" type="button" aria-haspopup="dialog">Theme</button>
-      <button id="btn-rules" type="button">Rules</button>
     </nav>
   </header>
 
   <main>
-    <section id="scorebar" aria-label="Scores"></section>
+    <section id="welcome" class="welcome">
+      <div class="welcome-copy">
+        <p class="eyebrow">A card game for the family</p>
+        <h2>Sheepshead Trainer</h2>
+        <p>Learn the cards, practice a hand, and build confidence at the table. Play at a three-, four- or five-player table.</p>
+        <div class="welcome-actions">
+          <button class="primary" id="start-play" type="button">Play a hand</button>
+          <button id="start-learn" type="button">Learn to play</button>
+        </div>
+      </div>
+      <div id="welcome-cards" class="welcome-cards" aria-hidden="true"></div>
+    </section>
+
+    <section id="learn" class="learn" hidden>
+      <header class="learn-header">
+        <p class="eyebrow">The basics</p>
+        <h2>Learn to play</h2>
+        <p>Start with these five steps. You can return here any time during a game.</p>
+      </header>
+      <div class="lesson">
+        <h3>1. Know the goal</h3>
+        <p>Take tricks containing valuable cards. There are 120 card points in a hand. The picker’s side needs 61 to win; the other side needs 60 to stop them.</p>
+        <div id="lesson-points" class="lesson-cards"></div>
+      </div>
+      <div class="lesson">
+        <h3>2. Know trump</h3>
+        <p id="lesson-trump-text"></p>
+        <div id="lesson-trump" class="lesson-cards"></div>
+        <p>Non-trump cards (called “fail”) rank ace, 10, king, 9, 8, 7. Trump always beats fail.</p>
+      </div>
+      <div class="lesson">
+        <h3>3. Pick or pass</h3>
+        <p>Two cards are face down in the blind. If your hand is strong enough, pick them up; otherwise pass. The picker buries two cards. Their points count toward the picker’s total.</p>
+        <p id="lesson-partner"></p>
+      </div>
+      <div class="lesson">
+        <h3>4. Play a trick</h3>
+        <p>Each player plays one card. Follow the first card’s suit if you can (all trump counts as one suit). If you cannot, play any card. The highest trump wins, or the highest card of the led suit if nobody plays trump.</p>
+        <div id="lesson-trick" class="lesson-cards"></div>
+        <p id="lesson-example"></p>
+      </div>
+      <div class="lesson">
+        <h3>5. Practice with help</h3>
+        <p>Tap a legal card to play it. Hints explain what to do; odds estimate whether an opponent can beat each legal card. Use the toggles below the game to practice without either.</p>
+        <div class="welcome-actions">
+          <button class="primary" id="learn-play" type="button">Play a hand</button>
+          <button id="btn-rules" type="button">Full rules &amp; scoring</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-view" hidden>
+    <div class="game-header">
+      <section id="scorebar" aria-label="Scores"></section>
+      <button id="btn-new" type="button">New game</button>
+    </div>
 
     <section id="table" aria-label="Card table">
       <div id="seats"></div>
       <div id="center">
         <div id="trick"></div>
-        <div id="banner" aria-live="polite"></div>
       </div>
+      <div id="banner" aria-live="polite"></div>
     </section>
 
     <section id="hand" aria-label="Your hand"></section>
@@ -33,6 +89,13 @@
     <section id="panel">
       <p id="message" aria-live="polite"></p>
       <div id="controls"></div>
+    </section>
+
+    <section id="trainer-tools" aria-label="Trainer tools">
+      <div class="trainer-toggle-row">
+        <label><input type="checkbox" id="toggle-hints"> Hints</label>
+        <label><input type="checkbox" id="toggle-odds"> Stats / odds</label>
+      </div>
       <div id="hint" hidden></div>
       <div id="odds" hidden></div>
     </section>
@@ -41,9 +104,10 @@
       <summary>What happened this hand</summary>
       <ol id="log"></ol>
     </details>
+    </section>
   </main>
 
-  <footer> Current as of 12/15/2026 </footer>
+  <footer> Current as of 12/25/2026 </footer>
 
   <dialog id="theme-dialog" aria-labelledby="theme-title">
     <h2 id="theme-title">Theme</h2>
@@ -120,8 +184,6 @@
         <label>Mower, 3–4 players: counters <input type="number" name="mauerCounters" min="2" max="8"></label>
       </div>
       <label class="check"><input type="checkbox" name="lastHandDoubler"> Declared last hand is a doubler</label>
-      <label class="check"><input type="checkbox" name="hints"> Show hints</label>
-      <label class="check"><input type="checkbox" name="odds"> Show odds for each card</label>
       <label class="check"><input type="checkbox" name="highlightTrump"> Outline trump in gold</label>
       <label>Computer speed
         <select name="botSpeed">

@@ -2,7 +2,7 @@
 import { Game } from './engine.js';
 import { LAYOUT, DEFAULT_SETTINGS, SPEED_MS, effectivePartnerMode } from './rules.js';
 import {
-  isTrump, suitOf, rankOf, shortName, sumPoints, SUIT_SYMBOL, SUIT_NAME, RANK_LABEL, effSuit,
+  isTrump, suitOf, rankOf, shortName, sumPoints, SUIT_SYMBOL, SUIT_NAME, RANK_LABEL, effSuit, TRUMP_ORDER, POINTS,
 } from './cards.js';
 import {
   computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
@@ -20,11 +20,11 @@ let runId = 0;
 let busy = false;
 const ui = { bury: [], call: null, showTrick: null, bubbles: new Map(), log: [], oddsKey: null, odds: null, error: '' };
 
-// Seat and trick positions (percent), human always at the bottom, play goes clockwise.
+// Grid cells preserve clockwise order without overlapping text or cards.
 const POS = {
-  3: { seats: [[50, 93], [20, 13], [80, 13]], trick: [[50, 74], [30, 28], [70, 28]] },
-  4: { seats: [[50, 93], [10, 50], [50, 9], [90, 50]], trick: [[50, 76], [20, 50], [50, 24], [80, 50]] },
-  5: { seats: [[50, 93], [9, 56], [27, 10], [73, 10], [91, 56]], trick: [[50, 78], [16, 56], [32, 22], [68, 22], [84, 56]] },
+  3: { seats: ['you', 'upper-left', 'upper-right'], trick: ['3 / 2', '1 / 1', '1 / 3'] },
+  4: { seats: ['you', 'left', 'upper-middle', 'right'], trick: ['3 / 2', '2 / 1', '1 / 2', '2 / 3'] },
+  5: { seats: ['you', 'left', 'upper-left', 'upper-right', 'right'], trick: ['3 / 2', '2 / 1', '1 / 1', '1 / 3', '2 / 3'] },
 };
 
 // ---- Settings ----------------------------------------------------------------
@@ -268,8 +268,12 @@ function actor() {
 }
 
 function render() {
-  if (!game) return;
   document.body.dataset.cardTheme = settings.theme;
+  $('toggle-hints').checked = settings.hints;
+  $('toggle-odds').checked = settings.odds;
+  renderLearning();
+  if (!game) return;
+  $('table').dataset.players = game.n;
   renderScores();
   renderSeats();
   renderTrick();
@@ -313,12 +317,13 @@ function renderSeats() {
     const b = ui.bubbles.get(s);
     return el('div', {
       class: `seat${s === now ? ' turn' : ''}`,
-      style: `left:${pos[s][0]}%;top:${pos[s][1]}%`,
+      style: `grid-area:${pos[s]}`,
     },
     b ? el('div', { class: `bubble ${b.cls || ''}`, text: b.text }) : null,
     el('div', { class: 'name', text: s === HUMAN ? `${p.name} (you)` : p.name }),
     el('div', { class: 'badges' }, badges),
-    s === HUMAN ? null : el('div', { class: 'backs' }, backs));
+    s === HUMAN || !backs.length ? null : el('div', { class: 'backs', style: `--backs:${backs.length}` }, backs),
+    s === HUMAN || !backs.length ? null : el('span', { class: 'card-count', text: `${backs.length} cards` }));
   });
   $('seats').replaceChildren(...seats);
 }
@@ -331,15 +336,15 @@ function renderTrick() {
   if (g.phase === 'picking' && g.blind.length) {
     g.blind.forEach((_, i) => {
       const b = backEl(true);
-      b.style.cssText = `position:absolute;left:${46 + i * 8}%;top:50%;transform:translate(-50%,-50%)`;
+      b.style.gridArea = '2 / 2';
+      b.style.transform = `translateX(${i ? 12 : -12}px)`;
       kids.push(b);
     });
   }
   if (t && ['playing', 'handOver', 'gameOver'].includes(g.phase)) {
     for (const p of t.plays) {
       const c = cardEl(p.card, { small: true, classes: ui.showTrick && p.seat === ui.showTrick.winner ? 'winner' : '' });
-      c.style.left = `${pos[p.seat][0]}%`;
-      c.style.top = `${pos[p.seat][1]}%`;
+      c.style.gridArea = pos[p.seat];
       kids.push(c);
     }
   }
@@ -603,11 +608,11 @@ $('settings-dialog').addEventListener('close', async () => {
   if ($('settings-dialog').returnValue !== 'save') return;
   const next = readSettings();
   const rulesChanged = RULE_KEYS.some((k) => next[k] !== settings[k]);
-  const midGame = game && (game.handNo > 1 || game.phase === 'playing');
+  const midGame = game && game.phase !== 'gameOver';
   if (rulesChanged && midGame && !await askConfirm('Start a new game with these players and rules? Scores go back to zero.', 'New game')) return;
   settings = next;
   saveSettings();
-  if (rulesChanged) return newGame();
+  if (rulesChanged && game) return newGame();
   if (game) game.settings.personalities = settings.personalities;
   render();
 });
@@ -641,7 +646,7 @@ function rulesHtml() {
     <li><b>Last hand.</b> Between hands, anyone can declare the next hand the last one${s.lastHandDoubler ? '. It counts double' : ''}.</li>
   </ul>
   <h3>The trainer</h3>
-  <p><b>Hints</b> suggest a play and say why. <b>Odds</b> deal the cards you can't see hundreds of ways that fit what's happened (who has run out of which suit, who must hold the called ace) and show, for each card you could play, how often someone on the other side still to play could beat it. Both can be turned off in Settings.</p>`;
+  <p><b>Hints</b> suggest a play and say why. <b>Odds</b> deal the cards you can't see hundreds of ways that fit what's happened (who has run out of which suit, who must hold the called ace) and show, for each card you could play, how often someone on the other side still to play could beat it. Both can be turned off below the game.</p>`;
 }
 
 $('btn-rules').addEventListener('click', () => {
@@ -673,7 +678,55 @@ $('btn-theme').addEventListener('click', () => {
 });
 $('btn-settings').addEventListener('click', openSettings);
 $('btn-new').addEventListener('click', async () => {
-  if (!game || game.phase === 'gameOver' || await askConfirm('Start a new game? Scores go back to zero.', 'New game')) newGame();
+  if (!game || game.phase === 'gameOver' || await askConfirm('Start a new game? Scores go back to zero.', 'New game')) { newGame(); }
 });
 
-newGame();
+function renderLearning() {
+  // Draw the current theme in the tutorial as well as on the table.
+  if (renderLearning.key === `${settings.theme}:${settings.numPlayers}:${settings.partnerMode}:${settings.highlightTrump}`) return;
+  renderLearning.key = `${settings.theme}:${settings.numPlayers}:${settings.partnerMode}:${settings.highlightTrump}`;
+  $('welcome-cards').replaceChildren(cardEl('QC'), cardEl('JD'), cardEl('AH'));
+  const sample = (card, caption) => el('div', {class: 'lesson-card'}, cardEl(card, {small: true}), el('small', {text: caption}));
+  $('lesson-points').replaceChildren(...['AC','TC','KC','QC','JC','9C'].map(c => sample(c, `${POINTS[c[0]]} pts`)));
+  $('lesson-trump-text').textContent = settings.theme === 'bavarian'
+    ? 'All Obers, Unters and bells are trump in this game. Here is the full order, strongest to weakest.'
+    : 'All queens, jacks and diamonds are trump. Here is the full order, strongest to weakest.';
+  $('lesson-trump').replaceChildren(...TRUMP_ORDER.map((c, i) => sample(c, String(i + 1))));
+  const mode = effectivePartnerMode(settings);
+  $('lesson-partner').textContent = mode === 'calledAce'
+    ? `The picker calls a non-trump ${settings.theme === 'bavarian' ? 'Daus' : 'ace'} they do not hold and keeps a card of that suit. Whoever holds the called card is their secret partner. If none can be called, the picker plays alone.`
+    : mode === 'jackOfDiamonds' ? `Whoever holds the ${cardLabel(settings.theme, 'JD')} is the picker’s secret partner. If the picker holds it, they play alone.`
+    : 'With these settings, the picker plays alone against everyone else.';
+  $('lesson-trick').replaceChildren(sample('AH', 'Led'), sample('TH', 'Follows'), sample('7D', 'Wins (no hearts)'));
+  $('lesson-example').textContent = `${cardLabel(settings.theme, '7D')} wins this example because it is trump, even though it is worth zero points.`;
+}
+
+function showView(view) {
+  $('welcome').hidden = view !== 'home';
+  $('learn').hidden = view !== 'learn';
+  $('game-view').hidden = view !== 'play';
+  for (const key of ['home', 'play', 'learn']) {
+    const link = $('btn-' + key);
+    if (key === view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (view === 'play' && !game) newGame();
+  else render();
+  $('start-play').textContent = game ? 'Resume game' : 'Play a hand';
+  $('learn-play').textContent = game ? 'Resume game' : 'Play a hand';
+  window.scrollTo(0, 0);
+}
+for (const view of ['home','play','learn']) {
+  $('btn-' + view).addEventListener('click', () => showView(view));
+}
+$('start-play').addEventListener('click', () => showView('play'));
+$('start-learn').addEventListener('click', () => showView('learn'));
+$('learn-play').addEventListener('click', () => showView('play'));
+for (const [id, key] of [['toggle-hints','hints'], ['toggle-odds','odds']]) {
+  $(id).addEventListener('change', () => {
+    settings[key] = $(id).checked;
+    saveSettings();
+    render();
+  });
+}
+showView('home');

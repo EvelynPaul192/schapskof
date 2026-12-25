@@ -9,6 +9,7 @@ Plain static site.
 - **Online:** With github pages on, game is then at `https://evelynpaul192.github.io/schapskof/`.
 - **On your computer (can play offline):**clone repo, from this folder run `npm start` (needs Node) or `python3 -m http.server 8000`, then open http://localhost:8000. 
 
+- Start on **Home**, then choose **Play** or **Learn to play**. The tutorial uses the current card theme and partner rules. You can return to it mid-game.
 - In **Settings**, pick who you play and who sits out. The five-player default is
 D (Dad), E, L, F, M (Mama), with A as the alternate. 
 
@@ -23,7 +24,7 @@ D (Dad), E, L, F, M (Mama), with A as the alternate.
 - **Trainer:**
   - Hints for picking, calling, burying, and what to play on a trick 
   - Odds: for each card you could play, the chance that someone on the other side who still has to play can beat it. It works by dealing the unseen cards hundreds of ways that fit everything that has happened so far (who is out of which suit, who must hold the called ace, the buried cards).
-  - Hints and odds can each be turned off.
+  - Hints and odds can each be turned off below the game.
 - Scores are kept per player, zero-sum, with schneider (×2) and no-trick (×3).
 
 ## Card art
