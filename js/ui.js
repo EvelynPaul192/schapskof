@@ -8,7 +8,7 @@ import {
   computerPicks, computerCard, chooseCallAndBury, choosePlay, pickAdvice, buryAdvice,
 } from './strategy.js';
 import { playOdds } from './odds.js';
-import { CARD_ART, cardFacePath, normalizeCardTheme, cardLabel, suitLabel } from './art.js';
+import { cardBackPath, cardFacePath, normalizeCardTheme, cardLabel, suitLabel } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'sheepshead-trainer-settings-v1';
@@ -248,11 +248,13 @@ function cardEl(id, { small = false, classes = '', theme = settings.theme } = {}
   return e;
 }
 
-function backEl(small = true) {
+function backEl(small = true, theme = settings.theme) {
   const e = el('div', { class: `card back${small ? ' small' : ''}`, 'aria-hidden': 'true' });
-  if (CARD_ART.enabled) {
-    const img = el('img', { src: `${CARD_ART.folder}${CARD_ART.back}${CARD_ART.ext}`, alt: '' });
-    img.addEventListener('error', () => img.remove());
+  const path = cardBackPath(theme);
+  if (path) {
+    e.classList.add('art-back');
+    const img = el('img', { src: path, alt: '' });
+    img.addEventListener('error', () => { img.remove(); e.classList.remove('art-back'); });
     e.append(img);
   }
   return e;
@@ -653,7 +655,9 @@ function syncThemeButtons() {
 for (const button of themeButtons) {
   const theme = button.dataset.cardTheme;
   button.querySelector('.theme-preview').replaceChildren(
-    cardEl('QC', { theme }), cardEl('7H', { theme }),
+    ...(theme === 'deco-tiger'
+      ? [cardEl('QS', { theme }), backEl(false, theme)]
+      : [cardEl('QC', { theme }), cardEl('7H', { theme })]),
   );
   button.addEventListener('click', () => {
     settings.theme = theme;

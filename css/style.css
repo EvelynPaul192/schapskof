@@ -181,6 +181,7 @@ main {
   background: repeating-linear-gradient(45deg, #24427a 0 6px, #2c5296 6px 12px);
   border: 3px solid #fff;
 }
+.card.back.art-back { border: 1px solid #c9c2b0; background: var(--paper); }
 .card.small { --card-w: 46px; }
 .card.small .corner { font-size: 0.8rem; }
 .card.small .pip { font-size: 1.3rem; }

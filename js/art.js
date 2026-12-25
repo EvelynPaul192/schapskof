@@ -8,14 +8,22 @@ export const CARD_ART = {
   back: 'back',
 };
 
-const FACE_FOLDERS = { default: 'art/default/', bavarian: 'art/bavarian/' };
+const FACE_FOLDERS = { default: 'art/default/', bavarian: 'art/bavarian/', 'deco-tiger': 'art/deco-tiger/' };
 
 export function normalizeCardTheme(theme) {
   return Object.hasOwn(FACE_FOLDERS, theme) ? theme : 'default';
 }
 
 export function cardFacePath(theme, id) {
-  return `${FACE_FOLDERS[normalizeCardTheme(theme)]}${id}.webp`;
+  const selected = normalizeCardTheme(theme);
+  // Until the remaining Deco Tiger artwork arrives, keep the original suits.
+  const faceTheme = selected === 'deco-tiger' && id[1] !== 'S' ? 'default' : selected;
+  return `${FACE_FOLDERS[faceTheme]}${id}.webp`;
+}
+
+export function cardBackPath(theme) {
+  if (theme === 'deco-tiger') return 'art/deco-tiger/back.webp';
+  return CARD_ART.enabled ? `${CARD_ART.folder}${CARD_ART.back}${CARD_ART.ext}` : null;
 }
 
 const BAVARIAN_SUITS = { C: 'acorns', S: 'leaves', H: 'hearts', D: 'bells' };

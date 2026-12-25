@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardFacePath, normalizeCardTheme, cardLabel } from '../js/art.js';
+import { cardFacePath, normalizeCardTheme, cardLabel, cardBackPath } from '../js/art.js';
 import { makeDeck } from '../js/cards.js';
 import { DEFAULT_SETTINGS } from '../js/rules.js';
 
@@ -31,7 +31,7 @@ test('old Simple and unknown preferences use the Default deck', () => {
 test('Default is the starting theme and Bavarian is optional', () => {
   assert.equal(DEFAULT_SETTINGS.theme, 'default');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.deepEqual([...html.matchAll(/data-card-theme="([^"]+)"/g)].map((match) => match[1]), ['default', 'bavarian']);
+  assert.deepEqual([...html.matchAll(/data-card-theme="([^"]+)"/g)].map((match) => match[1]), ['default', 'bavarian', 'deco-tiger']);
 });
 
 test('Bavarian names match the artwork without French-suit translations', () => {
@@ -42,4 +42,21 @@ test('Bavarian names match the artwork without French-suit translations', () => 
   assert.equal(cardLabel('default', 'QC'), 'queen of clubs');
   const pips = readFileSync(new URL('../art/bavarian/pips.svg', import.meta.url), 'utf8');
   assert.deepEqual([...pips.matchAll(/<symbol id="([CSHD])"/g)].map((m) => m[1]), ['C', 'S', 'H', 'D']);
+});
+
+test('Deco Tiger uses the eight supplied spades and matching back', () => {
+  assert.equal(normalizeCardTheme('deco-tiger'), 'deco-tiger');
+  for (const card of makeDeck(5)) {
+    const theme = card[1] === 'S' ? 'deco-tiger' : 'default';
+    const path = cardFacePath('deco-tiger', card);
+    assert.equal(path, `art/${theme}/${card}.webp`);
+    const bytes = readFileSync(new URL('../' + path, import.meta.url));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(cardLabel('deco-tiger', card), cardLabel('default', card));
+  }
+  assert.equal(cardBackPath('deco-tiger'), 'art/deco-tiger/back.webp');
+  assert.equal(cardBackPath('default'), null);
+  assert.equal(cardBackPath('bavarian'), null);
+  const bytes = readFileSync(new URL('../' + cardBackPath('deco-tiger'), import.meta.url));
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
 });
